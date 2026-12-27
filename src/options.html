@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jira Markdown Link Copier settings</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      min-width: 340px;
+      margin: 0;
+      padding: 16px;
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    fieldset { margin: 0 0 16px; padding: 8px 12px 12px; border: 1px solid #8886; border-radius: 4px; }
+    legend { padding: 0 4px; font-weight: 600; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; }
+    .hint { margin: 6px 0 0; font-size: 12px; opacity: 0.7; }
+    input[type="number"] { width: 6em; }
+    #status { min-height: 1.5em; margin: 0; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <fieldset>
+    <legend>Copy formats</legend>
+    <div class="row">
+      <label><input type="checkbox" id="enabled-markdown"> Markdown link</label>
+      <label><input type="radio" name="main" id="main-markdown" value="markdown"> Main</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="enabled-html"> Link with ticket name (rich text)</label>
+      <label><input type="radio" name="main" id="main-html" value="html"> Main</label>
+    </div>
+    <p class="hint">Click copies the main format. Shift+click copies the other one, when both are enabled.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Ticket name</legend>
+    <div class="row">
+      <label for="max-name-length">Maximum length in characters</label>
+      <input type="number" id="max-name-length" min="10" max="500" step="1">
+    </div>
+    <p class="hint">Longer names are shortened and end with …</p>
+  </fieldset>
+
+  <p id="status" role="status"></p>
+  <script src="options.js"></script>
+</body>
+</html>

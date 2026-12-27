@@ -1,4 +1,13 @@
 // Content script for Jira pages
+import {
+  CopyFormat,
+  DEFAULT_SETTINGS,
+  FORMAT_LABELS,
+  getSecondaryFormat,
+  loadSettings,
+  onSettingsChanged
+} from './settings';
+
 interface JiraInfo {
   ticketNumber: string;
   url: string;
@@ -10,8 +19,6 @@ const BUTTON_CLASS = 'jira-md-copy-btn';
 const NOTIFICATION_CLASS = 'jira-md-copy-notification';
 
 const TICKET_PATTERN = /[A-Z][A-Z0-9_]+-\d+/;
-
-const SHORTCUT_LABEL = navigator.platform.startsWith('Mac') ? 'Cmd+J' : 'Ctrl+J';
 
 // Containers that hold the current issue's breadcrumb (full page and floating card).
 const CONTAINER_SELECTORS = [
@@ -34,8 +41,7 @@ const SUMMARY_SELECTORS = [
   '#summary-val'
 ];
 
-// Longest ticket name kept in the HTML link, in characters, ellipsis included.
-const MAX_NAME_LENGTH = 120;
+let settings = DEFAULT_SETTINGS;
 
 function getContainers(): Element[] {
   return Array.from(document.querySelectorAll(CONTAINER_SELECTORS.join(',')));
@@ -61,17 +67,18 @@ function getInfoFromContainer(container: Element): JiraInfo | null {
   return match ? createJiraInfo(match[0]) : null;
 }
 
-// Get info for the issue the user is most likely looking at. Prefer a visible
-// container (the floating card sits on top of / instead of the board).
-function getActiveJiraInfo(): JiraInfo | null {
+// The breadcrumb container of the issue the user is most likely looking at.
+// Prefer a visible one (the floating card sits on top of / instead of the board).
+function getActiveContainer(): Element | null {
   const containers = getContainers();
   const visible = containers.filter((c) => (c as HTMLElement).offsetParent !== null);
   const ordered = (visible.length ? visible : containers).reverse();
+  return ordered.find((c) => getInfoFromContainer(c) !== null) ?? null;
+}
 
-  for (const container of ordered) {
-    const info = getInfoFromContainer(container);
-    if (info) return info;
-  }
+function getActiveJiraInfo(): JiraInfo | null {
+  const container = getActiveContainer();
+  if (container) return getInfoFromContainer(container);
 
   // Boards and backlogs put the open issue in the `selectedIssue` parameter.
   const { pathname, search } = window.location;
@@ -84,8 +91,8 @@ function getActiveJiraInfo(): JiraInfo | null {
 // Get the ticket name for a breadcrumb container from the closest heading around
 // it. The search stops once it reaches another ticket's breadcrumb, as a heading
 // found from there could belong to that ticket.
-function findTicketName(container: Element, ticketNumber: string): string | null {
-  for (let scope = container.parentElement; scope; scope = scope.parentElement) {
+function findTicketName(container: Element | null, ticketNumber: string): string | null {
+  for (let scope = container?.parentElement; scope; scope = scope.parentElement) {
     const hasOtherTicket = Array.from(
       scope.querySelectorAll(CONTAINER_SELECTORS.join(','))
     ).some((c) => {
@@ -109,9 +116,10 @@ function findTicketName(container: Element, ticketNumber: string): string | null
 function truncateName(name: string): string {
   // Split by code point so that an emoji is never cut in half.
   const chars = Array.from(name);
-  if (chars.length <= MAX_NAME_LENGTH) return name;
+  const maxLength = settings.maxNameLength;
+  if (chars.length <= maxLength) return name;
 
-  const cut = chars.slice(0, MAX_NAME_LENGTH - 1).join('');
+  const cut = chars.slice(0, maxLength - 1).join('');
   // Drop the last, possibly partial, word unless that removes too much.
   const lastSpace = cut.lastIndexOf(' ');
   const kept = lastSpace > cut.length / 2 ? cut.slice(0, lastSpace) : cut;
@@ -213,41 +221,38 @@ function showNotification(message: string, isSuccess: boolean = true) {
   }, 2000);
 }
 
-async function copyJiraInfo(jiraInfo: JiraInfo | null) {
-  if (!jiraInfo) {
-    showNotification('Could not find Jira ticket information', false);
-    return;
-  }
-
-  const markdownLink = createMarkdownLink(jiraInfo);
-  const success = await copyToClipboard(markdownLink);
-
-  if (success) {
-    showNotification(`Copied: ${markdownLink}`);
-  } else {
-    showNotification('Failed to copy to clipboard', false);
-  }
-}
-
-async function copyHtmlLink(container: Element | null) {
-  const info = container && getInfoFromContainer(container);
+// The container is only used to find the ticket name, so it can be missing.
+async function copyTicket(format: CopyFormat, info: JiraInfo | null, container: Element | null) {
   if (!info) {
     showNotification('Could not find Jira ticket information', false);
     return;
   }
 
-  const name = findTicketName(container, info.ticketNumber);
-  const label = name ? `${info.ticketNumber}: ${truncateName(name)}` : info.ticketNumber;
-  const success = await copyToClipboard(
-    `${label} - ${info.url}`,
-    createHtmlLink(info.url, label)
-  );
+  let success: boolean;
+  let message: string;
+  if (format === 'markdown') {
+    const markdownLink = createMarkdownLink(info);
+    success = await copyToClipboard(markdownLink);
+    message = `Copied: ${markdownLink}`;
+  } else {
+    const name = findTicketName(container, info.ticketNumber);
+    const label = name ? `${info.ticketNumber}: ${truncateName(name)}` : info.ticketNumber;
+    success = await copyToClipboard(`${label} - ${info.url}`, createHtmlLink(info.url, label));
+    message = `Copied link: ${label}`;
+  }
 
   if (success) {
-    showNotification(`Copied link: ${label}`);
+    showNotification(message);
   } else {
     showNotification('Failed to copy to clipboard', false);
   }
+}
+
+function updateButtonLabel(button: HTMLButtonElement) {
+  const main = `Copy as ${FORMAT_LABELS[settings.mainFormat]}`;
+  const secondary = getSecondaryFormat(settings);
+  button.title = secondary ? `${main}\nShift+click: copy as a ${FORMAT_LABELS[secondary]}` : main;
+  button.setAttribute('aria-label', main);
 }
 
 function createCopyButton(): HTMLButtonElement {
@@ -255,8 +260,7 @@ function createCopyButton(): HTMLButtonElement {
   button.className = BUTTON_CLASS;
   button.type = 'button';
   button.textContent = '📋';
-  button.title = `Copy as Markdown link (${SHORTCUT_LABEL})\nShift+click: copy as a link with the ticket name`;
-  button.setAttribute('aria-label', 'Copy as Markdown link');
+  updateButtonLabel(button);
   button.style.cssText = `
     margin-left: 0px;
     padding: 2px 4px;
@@ -290,12 +294,9 @@ function createCopyButton(): HTMLButtonElement {
     // Resolve info from this button's own container so the floating card and
     // the full page each copy their own ticket.
     const container = button.closest(CONTAINER_SELECTORS.join(','));
-    if (e.shiftKey) {
-      await copyHtmlLink(container);
-      return;
-    }
+    const format = (e.shiftKey && getSecondaryFormat(settings)) || settings.mainFormat;
     const info = container ? getInfoFromContainer(container) : getActiveJiraInfo();
-    await copyJiraInfo(info);
+    await copyTicket(format, info, container);
   });
 
   return button;
@@ -318,7 +319,15 @@ function injectCopyButtons() {
   }
 }
 
-function initialize() {
+async function initialize() {
+  onSettingsChanged((changed) => {
+    settings = changed;
+    document
+      .querySelectorAll<HTMLButtonElement>(`.${BUTTON_CLASS}`)
+      .forEach(updateButtonLabel);
+  });
+  settings = await loadSettings();
+
   // Wait for Jira's dynamic content to render before injecting.
   setTimeout(() => {
     injectCopyButtons();
@@ -346,7 +355,7 @@ function initialize() {
 // Triggered by the keyboard shortcut, relayed from the background script.
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'copyMarkdownLink') {
-    copyJiraInfo(getActiveJiraInfo());
+    copyTicket(settings.mainFormat, getActiveJiraInfo(), getActiveContainer());
     sendResponse({ success: true });
   }
 });
