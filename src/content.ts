@@ -7,6 +7,7 @@ interface JiraInfo {
 // CSS class used for every injected button (id can't be reused across the
 // multiple breadcrumb containers that exist in floating-card mode).
 const BUTTON_CLASS = 'jira-md-copy-btn';
+const NOTIFICATION_CLASS = 'jira-md-copy-notification';
 
 const TICKET_PATTERN = /[A-Z][A-Z0-9_]+-\d+/;
 
@@ -103,7 +104,11 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 function showNotification(message: string, isSuccess: boolean = true) {
+  document.querySelector(`.${NOTIFICATION_CLASS}`)?.remove();
+
   const notification = document.createElement('div');
+  notification.className = NOTIFICATION_CLASS;
+  notification.setAttribute('role', 'status');
   notification.textContent = message;
   notification.style.cssText = `
     position: fixed;
@@ -126,7 +131,7 @@ function showNotification(message: string, isSuccess: boolean = true) {
   setTimeout(() => {
     notification.style.opacity = '0';
     setTimeout(() => {
-      document.body.removeChild(notification);
+      notification.remove();
     }, 300);
   }, 2000);
 }
