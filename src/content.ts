@@ -11,6 +11,8 @@ const NOTIFICATION_CLASS = 'jira-md-copy-notification';
 
 const TICKET_PATTERN = /[A-Z][A-Z0-9_]+-\d+/;
 
+const SHORTCUT_LABEL = navigator.platform.startsWith('Mac') ? 'Cmd+J' : 'Ctrl+J';
+
 // Containers that hold the current issue's breadcrumb (full page and floating card).
 const CONTAINER_SELECTORS = [
   '[data-testid="issue.views.issue-base.foundation.breadcrumbs.breadcrumb-current-issue-container"]',
@@ -156,8 +158,9 @@ function createCopyButton(): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = BUTTON_CLASS;
   button.type = 'button';
-  button.innerHTML = '📋';
-  button.title = 'Copy as Markdown link (Ctrl+J)';
+  button.textContent = '📋';
+  button.title = `Copy as Markdown link (${SHORTCUT_LABEL})`;
+  button.setAttribute('aria-label', 'Copy as Markdown link');
   button.style.cssText = `
     margin-left: 0px;
     padding: 2px 4px;
