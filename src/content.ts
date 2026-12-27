@@ -197,13 +197,7 @@ function createCopyButton(): HTMLButtonElement {
 }
 
 function injectCopyButtons() {
-  const containers = getContainers();
-
-  if (!containers.length) {
-    return;
-  }
-
-  for (const container of containers) {
+  for (const container of getContainers()) {
     // Scope the "already injected" check to this container — multiple
     // containers (e.g. floating card + page) can coexist.
     if (container.querySelector(`.${BUTTON_CLASS}`)) {
@@ -226,14 +220,16 @@ function initialize() {
   }, 250);
 
   // Re-inject button when navigating within Jira (SPA navigation) or when a
-  // floating issue card opens/closes.
+  // floating issue card opens/closes. Jira mutates the DOM constantly, so bursts
+  // of mutations are grouped into one check.
+  let pending = false;
   const observer = new MutationObserver(() => {
-    const needsButton = getContainers().some(
-      (container) => !container.querySelector(`.${BUTTON_CLASS}`)
-    );
-    if (needsButton) {
+    if (pending) return;
+    pending = true;
+    setTimeout(() => {
+      pending = false;
       injectCopyButtons();
-    }
+    }, 100);
   });
 
   observer.observe(document.body, {
