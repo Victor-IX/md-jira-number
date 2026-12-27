@@ -4,7 +4,6 @@
   "version": "1.0.3",
   "description": "Copy Jira ticket information as markdown link",
   "permissions": [
-    "activeTab",
     "clipboardWrite"
   ],
   "content_scripts": [
