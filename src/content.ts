@@ -80,6 +80,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
     console.error('Failed to copy to clipboard:', err);
 
     // Fallback for browsers/contexts where the async clipboard API is unavailable.
+    const previousFocus = document.activeElement;
     const textArea = document.createElement('textarea');
     textArea.value = text;
     textArea.style.position = 'fixed';
@@ -88,12 +89,15 @@ async function copyToClipboard(text: string): Promise<boolean> {
     textArea.select();
 
     try {
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      return true;
+      // Returns false, without throwing, when the copy is refused.
+      return document.execCommand('copy');
     } catch (error) {
-      document.body.removeChild(textArea);
       return false;
+    } finally {
+      textArea.remove();
+      if (previousFocus instanceof HTMLElement) {
+        previousFocus.focus({ preventScroll: true });
+      }
     }
   }
 }
