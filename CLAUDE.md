@@ -15,9 +15,16 @@ npx tsc --noEmit   # type-check only
 
 There are no tests and no linter. To check a change, build, load `dist/` through "Load unpacked" at `chrome://extensions/`, then reload the extension and the Jira tab after each rebuild.
 
-## Committing
+## Commits
 
-Commit without waiting to be asked once a change is complete and checked. Commit on the current branch, `main` included, with one commit per logical change and a short imperative subject line. Do not push, tag or create a release unless asked.
+Commit automatically after each change, without asking, once the checks pass (`npx tsc --noEmit` and `npm run build`). Commit on the current branch, `main` included.
+
+- Stage only your files, by path. Never `git add -A` or `git add .`. Leave the user's other uncommitted changes alone.
+- One logical change per commit.
+- Subject: short, lowercase, imperative, no period, for example `fix copy button in floating issue cards`.
+- Add a body only for what the diff does not show: the reason, a constraint, a step to run. One or two lines, no implementation details.
+- Do not push, amend, force, tag, or create branches or releases unless the user asks.
+- Never use `--no-verify`. If a hook fails, fix the cause and make a new commit.
 
 ## Architecture
 
