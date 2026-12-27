@@ -13,6 +13,9 @@
   ],
   "author": "Victor Chedeville",
   "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
     "copy-webpack-plugin": "^14.0.0",
