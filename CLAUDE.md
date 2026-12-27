@@ -29,10 +29,10 @@ Commit automatically after each change, without asking, once the checks pass (`n
 ## Architecture
 
 - `src/content.ts` runs on `*.atlassian.net` and `*.jira.com`. It injects the copy button, reads the ticket from the DOM, writes to the clipboard and shows the notification.
-- `src/background.ts` is the service worker. It only relays the `copy-markdown-link` command (Ctrl+J / Cmd+J) to the active tab as a `copyMarkdownLink` message.
 - `src/options.ts` and `src/options.html` are the settings page, used as both the toolbar popup and the options page.
+- `src/shortcut.ts` records, compares and names keyboard shortcuts. They are handled by a `keydown` listener in `content.ts`, not by `chrome.commands`, so that the settings page can change them.
 - `src/settings.ts` defines, validates and stores the settings (`chrome.storage.sync`). The content script and the settings page share it.
-- `webpack.config.js` bundles those three entries and copies `manifest.json`, `options.html` and `icons/` into `dist/`. A new script or static asset has to be added there.
+- `webpack.config.js` bundles those two entries and copies `manifest.json`, `options.html` and `icons/` into `dist/`. A new script or static asset has to be added there.
 
 Constraints in `content.ts` that come from Jira's UI:
 

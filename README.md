@@ -7,10 +7,10 @@ A simple Chromium extension to copy Jira ticket numbers as embedded markdown lin
 ## Features
 
 - 📋 **One-Click Copy**: Adds a button next to the Jira ticket number to copy it as a markdown link
-- ⌨️ **Keyboard Shortcut**: Use `Ctrl+J` (or `Cmd+J` on Mac) to quickly copy the markdown link (configurable)
+- ⌨️ **Keyboard Shortcut**: Use `Ctrl+J` (or `Cmd+J` on Mac) to copy the main format. Both formats can have their own shortcut
 - 🔗 **Markdown Format**: Copies in the format `[TICKET-123](https://your-jira.atlassian.net/browse/TICKET-123)`
 - 💬 **Link With Ticket Name**: `Shift`+click the button to copy a clickable `TICKET-123: Ticket name` link for Teams, Outlook and other rich text apps
-- ⚙️ **Settings**: Turn each format on or off, pick the main one and set the ticket name length
+- ⚙️ **Settings**: Turn each format on or off, pick the main one, change the shortcuts and set the ticket name length
 - ✅ **Visual Feedback**: Shows a notification when the link is copied successfully
 
 ## Installation
@@ -83,14 +83,15 @@ Ticket names longer than 120 characters (configurable) are shortened and end wit
 ### Using the Keyboard Shortcut
 
 1. While on a Jira ticket page, press `Ctrl+J` (Windows/Linux) or `Cmd+J` (Mac)
-2. The markdown link will be copied to your clipboard
+2. The main format is copied to your clipboard
 3. A notification will confirm the action
 
 ### Settings
 
 Click the extension icon in the toolbar, or open the extension's options.
 
-- **Copy formats**: enable the Markdown link, the link with the ticket name, or both. The main one is copied by a click and by the keyboard shortcut. `Shift`+click copies the other one.
+- **Copy formats**: enable the Markdown link, the link with the ticket name, or both. The main one is copied by a click and by the main shortcut. `Shift`+click and the second shortcut copy the other one.
+- **Keyboard shortcuts**: one for each format, with `Ctrl`, `Alt` or `Cmd`. The second one is empty by default. Shortcuts reserved by the browser, such as `Ctrl+T`, can't be used.
 - **Ticket name**: the maximum length, from 10 to 500 characters.
 
 ## Compatibility
@@ -106,8 +107,9 @@ Click the extension icon in the toolbar, or open the extension's options.
 - Check if the extension is enabled in `chrome://extensions/`
 
 ### Keyboard shortcut doesn't work
-- Check if `Ctrl+J` is already used by another extension
-- You can change the shortcut in `chrome://extensions/shortcuts`
+- Check the shortcut in the extension settings. A shortcut set earlier in `chrome://extensions/shortcuts` is no longer used
+- Make sure the focus is in the Jira page, and refresh tabs that were open before the extension was updated
+- Check that the browser or another extension doesn't use the same keys
 
 ### Copy fails
 - Make sure the page has permission to access the clipboard

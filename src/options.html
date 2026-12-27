@@ -16,6 +16,8 @@
     .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; }
     .hint { margin: 6px 0 0; font-size: 12px; opacity: 0.7; }
     input[type="number"] { width: 6em; }
+    .keys { display: flex; gap: 4px; }
+    .keys [data-record] { min-width: 10em; }
     #status { min-height: 1.5em; margin: 0; font-size: 12px; }
   </style>
 </head>
@@ -31,6 +33,25 @@
       <label><input type="radio" name="main" id="main-html" value="html"> Main</label>
     </div>
     <p class="hint">Click copies the main format. Shift+click copies the other one, when both are enabled.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Keyboard shortcuts</legend>
+    <div class="row">
+      <span id="main-shortcut-label">Main format</span>
+      <span class="keys">
+        <button type="button" id="main-shortcut" data-record aria-describedby="main-shortcut-label"></button>
+        <button type="button" id="main-shortcut-clear">Remove</button>
+      </span>
+    </div>
+    <div class="row">
+      <span id="secondary-shortcut-label">Other format</span>
+      <span class="keys">
+        <button type="button" id="secondary-shortcut" data-record aria-describedby="secondary-shortcut-label"></button>
+        <button type="button" id="secondary-shortcut-clear">Remove</button>
+      </span>
+    </div>
+    <p class="hint">Click a shortcut, then press the new keys with Ctrl, Alt or Cmd. Esc cancels. Shortcuts work in Jira tabs.</p>
   </fieldset>
 
   <fieldset>

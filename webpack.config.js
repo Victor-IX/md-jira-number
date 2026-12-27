@@ -5,7 +5,6 @@ module.exports = {
   mode: 'production',
   entry: {
     content: './src/content.ts',
-    background: './src/background.ts',
     options: './src/options.ts'
   },
   output: {

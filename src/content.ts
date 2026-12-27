@@ -7,6 +7,7 @@ import {
   loadSettings,
   onSettingsChanged
 } from './settings';
+import { formatShortcut, isSameShortcut, shortcutFromEvent } from './shortcut';
 
 interface JiraInfo {
   ticketNumber: string;
@@ -249,10 +250,37 @@ async function copyTicket(format: CopyFormat, info: JiraInfo | null, container: 
 }
 
 function updateButtonLabel(button: HTMLButtonElement) {
-  const main = `Copy as ${FORMAT_LABELS[settings.mainFormat]}`;
+  const label = `Copy as ${FORMAT_LABELS[settings.mainFormat]}`;
+  const { mainShortcut, secondaryShortcut } = settings;
+  const lines = [mainShortcut ? `${label} (${formatShortcut(mainShortcut)})` : label];
+
   const secondary = getSecondaryFormat(settings);
-  button.title = secondary ? `${main}\nShift+click: copy as a ${FORMAT_LABELS[secondary]}` : main;
-  button.setAttribute('aria-label', main);
+  if (secondary) {
+    const keys = secondaryShortcut ? `, ${formatShortcut(secondaryShortcut)}` : '';
+    lines.push(`Shift+click${keys}: copy as ${FORMAT_LABELS[secondary]}`);
+  }
+
+  button.title = lines.join('\n');
+  button.setAttribute('aria-label', label);
+}
+
+// Listens in the capture phase so that Jira and the browser don't also act on
+// the key press.
+function handleShortcut(e: KeyboardEvent) {
+  const pressed = shortcutFromEvent(e);
+  if (!pressed) return;
+
+  let format: CopyFormat | null = null;
+  if (isSameShortcut(pressed, settings.mainShortcut)) {
+    format = settings.mainFormat;
+  } else if (isSameShortcut(pressed, settings.secondaryShortcut)) {
+    format = getSecondaryFormat(settings);
+  }
+  if (!format) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  if (!e.repeat) copyTicket(format, getActiveJiraInfo(), getActiveContainer());
 }
 
 function createCopyButton(): HTMLButtonElement {
@@ -327,6 +355,7 @@ async function initialize() {
       .forEach(updateButtonLabel);
   });
   settings = await loadSettings();
+  window.addEventListener('keydown', handleShortcut, true);
 
   // Wait for Jira's dynamic content to render before injecting.
   setTimeout(() => {
@@ -351,14 +380,6 @@ async function initialize() {
     subtree: true
   });
 }
-
-// Triggered by the keyboard shortcut, relayed from the background script.
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === 'copyMarkdownLink') {
-    copyTicket(settings.mainFormat, getActiveJiraInfo(), getActiveContainer());
-    sendResponse({ success: true });
-  }
-});
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initialize);
