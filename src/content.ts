@@ -8,6 +8,8 @@ interface JiraInfo {
 // multiple breadcrumb containers that exist in floating-card mode).
 const BUTTON_CLASS = 'jira-md-copy-btn';
 
+const TICKET_PATTERN = /[A-Z][A-Z0-9_]+-\d+/;
+
 // Containers that hold the current issue's breadcrumb (full page and floating card).
 const CONTAINER_SELECTORS = [
   '[data-testid="issue.views.issue-base.foundation.breadcrumbs.breadcrumb-current-issue-container"]',
@@ -26,29 +28,24 @@ function getContainers(): Element[] {
   return Array.from(document.querySelectorAll(CONTAINER_SELECTORS.join(',')));
 }
 
-// Get Jira ticket info from a specific breadcrumb container. The issue's own
-// link (`/browse/TICKET-123`) is preferred over window.location, because in
-// floating-card mode the page URL is the board URL, not the issue URL.
+function createJiraInfo(ticketNumber: string): JiraInfo {
+  return { ticketNumber, url: `${window.location.origin}/browse/${ticketNumber}` };
+}
+
+// Get Jira ticket info from a specific breadcrumb container. Only the key is
+// read from the DOM: window.location is the board URL in floating-card mode, and
+// both it and the issue link can carry query parameters. Matching the pattern
+// also keeps the injected button's own text out of the key.
 function getInfoFromContainer(container: Element): JiraInfo | null {
-  let anchor: HTMLAnchorElement | null = null;
+  let link: Element | null = null;
   for (const selector of ISSUE_LINK_SELECTORS) {
-    anchor = container.querySelector<HTMLAnchorElement>(selector);
-    if (anchor) break;
+    link = container.querySelector(selector);
+    if (link) break;
   }
 
-  if (anchor) {
-    const ticketNumber = anchor.textContent?.trim() || '';
-    const href = anchor.getAttribute('href') || '';
-    if (ticketNumber) {
-      const url = href
-        ? new URL(href, window.location.origin).href
-        : window.location.href;
-      return { ticketNumber, url };
-    }
-  }
-
-  const ticketNumber = container.textContent?.trim() || '';
-  return ticketNumber ? { ticketNumber, url: window.location.href } : null;
+  const match =
+    link?.textContent?.match(TICKET_PATTERN) ?? container.textContent?.match(TICKET_PATTERN);
+  return match ? createJiraInfo(match[0]) : null;
 }
 
 // Get info for the issue the user is most likely looking at. Prefer a visible
@@ -63,11 +60,12 @@ function getActiveJiraInfo(): JiraInfo | null {
     if (info) return info;
   }
 
-  const match = window.location.pathname.match(/\/browse\/([A-Z][A-Z0-9]+-\d+)/);
-  if (match) {
-    return { ticketNumber: match[1], url: window.location.href };
-  }
-  return null;
+  // Boards and backlogs put the open issue in the `selectedIssue` parameter.
+  const { pathname, search } = window.location;
+  const candidate =
+    pathname.match(/\/browse\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('selectedIssue');
+  const match = candidate?.match(TICKET_PATTERN);
+  return match ? createJiraInfo(match[0]) : null;
 }
 
 function createMarkdownLink(info: JiraInfo): string {
