@@ -27,6 +27,16 @@ const ISSUE_LINK_SELECTORS = [
   'a[href*="/browse/"]'
 ];
 
+// The heading that holds the ticket name. It sits outside the breadcrumb container.
+const SUMMARY_SELECTORS = [
+  '[data-testid="issue.views.issue-base.foundation.summary.heading"]',
+  '[data-test-id="issue.views.issue-base.foundation.summary.heading"]',
+  '#summary-val'
+];
+
+// Longest ticket name kept in the HTML link, in characters, ellipsis included.
+const MAX_NAME_LENGTH = 80;
+
 function getContainers(): Element[] {
   return Array.from(document.querySelectorAll(CONTAINER_SELECTORS.join(',')));
 }
@@ -71,13 +81,67 @@ function getActiveJiraInfo(): JiraInfo | null {
   return match ? createJiraInfo(match[0]) : null;
 }
 
+// Get the ticket name for a breadcrumb container from the closest heading around
+// it. The search stops once it reaches another ticket's breadcrumb, as a heading
+// found from there could belong to that ticket.
+function findTicketName(container: Element, ticketNumber: string): string | null {
+  for (let scope = container.parentElement; scope; scope = scope.parentElement) {
+    const hasOtherTicket = Array.from(
+      scope.querySelectorAll(CONTAINER_SELECTORS.join(','))
+    ).some((c) => {
+      const info = getInfoFromContainer(c);
+      return info !== null && info.ticketNumber !== ticketNumber;
+    });
+    if (hasOtherTicket) break;
+
+    const heading = scope.querySelector(SUMMARY_SELECTORS.join(','));
+    const name = heading?.textContent?.replace(/\s+/g, ' ').trim();
+    if (name) return name;
+  }
+
+  // The heading is gone while the name is being edited. On a full issue page the
+  // tab title is "[TICKET-123] Ticket name - Jira".
+  const prefix = `[${ticketNumber}] `;
+  if (!document.title.startsWith(prefix)) return null;
+  return document.title.slice(prefix.length).replace(/ - [^-]*$/, '').trim() || null;
+}
+
+function truncateName(name: string): string {
+  // Split by code point so that an emoji is never cut in half.
+  const chars = Array.from(name);
+  if (chars.length <= MAX_NAME_LENGTH) return name;
+
+  const cut = chars.slice(0, MAX_NAME_LENGTH - 1).join('');
+  // Drop the last, possibly partial, word unless that removes too much.
+  const lastSpace = cut.lastIndexOf(' ');
+  const kept = lastSpace > cut.length / 2 ? cut.slice(0, lastSpace) : cut;
+  return `${kept.trimEnd()}…`;
+}
+
 function createMarkdownLink(info: JiraInfo): string {
   return `[${info.ticketNumber}](${info.url})`;
 }
 
-async function copyToClipboard(text: string): Promise<boolean> {
+function createHtmlLink(url: string, label: string): string {
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = label;
+  return link.outerHTML;
+}
+
+// When `html` is given, rich text apps paste it and the others paste `text`.
+async function copyToClipboard(text: string, html?: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
+    if (html === undefined) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+          'text/html': new Blob([html], { type: 'text/html' })
+        })
+      ]);
+    }
     return true;
   } catch (err) {
     console.error('Failed to copy to clipboard:', err);
@@ -91,12 +155,23 @@ async function copyToClipboard(text: string): Promise<boolean> {
     document.body.appendChild(textArea);
     textArea.select();
 
+    // Copying the textarea only gives plain text, so set both formats here.
+    const onCopy = (e: ClipboardEvent) => {
+      if (html === undefined || !e.clipboardData) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.clipboardData.setData('text/plain', text);
+      e.clipboardData.setData('text/html', html);
+    };
+    window.addEventListener('copy', onCopy, true);
+
     try {
       // Returns false, without throwing, when the copy is refused.
       return document.execCommand('copy');
     } catch (error) {
       return false;
     } finally {
+      window.removeEventListener('copy', onCopy, true);
       textArea.remove();
       if (previousFocus instanceof HTMLElement) {
         previousFocus.focus({ preventScroll: true });
@@ -154,12 +229,33 @@ async function copyJiraInfo(jiraInfo: JiraInfo | null) {
   }
 }
 
+async function copyHtmlLink(container: Element | null) {
+  const info = container && getInfoFromContainer(container);
+  if (!info) {
+    showNotification('Could not find Jira ticket information', false);
+    return;
+  }
+
+  const name = findTicketName(container, info.ticketNumber);
+  const label = name ? `${info.ticketNumber}: ${truncateName(name)}` : info.ticketNumber;
+  const success = await copyToClipboard(
+    `${label} - ${info.url}`,
+    createHtmlLink(info.url, label)
+  );
+
+  if (success) {
+    showNotification(`Copied link: ${label}`);
+  } else {
+    showNotification('Failed to copy to clipboard', false);
+  }
+}
+
 function createCopyButton(): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = BUTTON_CLASS;
   button.type = 'button';
   button.textContent = '📋';
-  button.title = `Copy as Markdown link (${SHORTCUT_LABEL})`;
+  button.title = `Copy as Markdown link (${SHORTCUT_LABEL})\nShift+click: copy as a link with the ticket name`;
   button.setAttribute('aria-label', 'Copy as Markdown link');
   button.style.cssText = `
     margin-left: 0px;
@@ -183,12 +279,21 @@ function createCopyButton(): HTMLButtonElement {
     button.style.backgroundColor = 'transparent';
   });
 
+  // Shift+click would otherwise extend the page's text selection to the button.
+  button.addEventListener('mousedown', (e) => {
+    if (e.shiftKey) e.preventDefault();
+  });
+
   button.addEventListener('click', async (e) => {
     e.preventDefault();
     e.stopPropagation();
     // Resolve info from this button's own container so the floating card and
     // the full page each copy their own ticket.
     const container = button.closest(CONTAINER_SELECTORS.join(','));
+    if (e.shiftKey) {
+      await copyHtmlLink(container);
+      return;
+    }
     const info = container ? getInfoFromContainer(container) : getActiveJiraInfo();
     await copyJiraInfo(info);
   });

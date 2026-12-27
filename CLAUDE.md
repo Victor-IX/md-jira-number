@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-A Manifest V3 Chromium extension that copies the current Jira ticket as a markdown link, `[TICKET-123](https://<site>/browse/TICKET-123)`.
+A Manifest V3 Chromium extension that copies the current Jira ticket as a markdown link, `[TICKET-123](https://<site>/browse/TICKET-123)`. Shift+click on the button copies an HTML link, `TICKET-123: Ticket name`, for rich text apps such as Teams.
 
 ## Commands
 
@@ -37,7 +37,8 @@ Constraints in `content.ts` that come from Jira's UI:
 - Jira is a single-page app, so a `MutationObserver` re-injects buttons after navigation or when a floating issue card opens.
 - A full issue page and a floating card can be on screen together. Buttons are identified by class rather than id, each one resolves the ticket from its own breadcrumb container, and the keyboard shortcut prefers the last visible container.
 - On a board, `window.location` is the board URL, so only the ticket key is read, from the breadcrumb container, and the URL is built as `<origin>/browse/<key>`. The location (`/browse/` path or `selectedIssue` parameter) is only a fallback for the key.
-- Both `data-testid` and `data-test-id` selectors are listed, plus `#key-val`. Add new DOM variants to `CONTAINER_SELECTORS` and `ISSUE_LINK_SELECTORS`.
+- The ticket name is outside the breadcrumb container. It is read from the closest summary heading around the container, and the search stops at another ticket's breadcrumb. The tab title is the fallback.
+- Both `data-testid` and `data-test-id` selectors are listed, plus `#key-val`. Add new DOM variants to `CONTAINER_SELECTORS`, `ISSUE_LINK_SELECTORS` and `SUMMARY_SELECTORS`.
 
 ## Versioning and release
 

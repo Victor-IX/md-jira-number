@@ -9,6 +9,7 @@ A simple Chromium extension to copy Jira ticket numbers as embedded markdown lin
 - 📋 **One-Click Copy**: Adds a button next to the Jira ticket number to copy it as a markdown link
 - ⌨️ **Keyboard Shortcut**: Use `Ctrl+J` (or `Cmd+J` on Mac) to quickly copy the markdown link (configurable)
 - 🔗 **Markdown Format**: Copies in the format `[TICKET-123](https://your-jira.atlassian.net/browse/TICKET-123)`
+- 💬 **Link With Ticket Name**: `Shift`+click the button to copy a clickable `TICKET-123: Ticket name` link for Teams, Outlook and other rich text apps
 - ✅ **Visual Feedback**: Shows a notification when the link is copied successfully
 
 ## Installation
@@ -70,6 +71,13 @@ Run `npm run bump-version` (requires PowerShell 7) to update the version in `man
 2. Look for the 📋 button next to the ticket number at the top
 3. Click the button to copy the markdown link
 4. Paste it anywhere you need (Git commits, documentation, etc.)
+
+### Copying a Link for Teams
+
+1. Hold `Shift` and click the 📋 button
+2. Paste in Teams or any other app that supports rich text. The result is a clickable link: [TICKET-123: Ticket name](https://your-company.atlassian.net/browse/TICKET-123)
+
+Ticket names longer than 80 characters are shortened and end with `…`. Apps that only accept plain text get `TICKET-123: Ticket name - <url>`.
 
 ### Using the Keyboard Shortcut
 
