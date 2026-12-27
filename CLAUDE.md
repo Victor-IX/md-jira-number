@@ -36,11 +36,11 @@ Constraints in `content.ts` that come from Jira's UI:
 
 - Jira is a single-page app, so a `MutationObserver` re-injects buttons after navigation or when a floating issue card opens.
 - A full issue page and a floating card can be on screen together. Buttons are identified by class rather than id, each one resolves the ticket from its own breadcrumb container, and the keyboard shortcut prefers the last visible container.
-- On a board, `window.location` is the board URL, so the issue URL comes from the container's `/browse/` link. The location is only a fallback.
+- On a board, `window.location` is the board URL, so only the ticket key is read, from the breadcrumb container, and the URL is built as `<origin>/browse/<key>`. The location (`/browse/` path or `selectedIssue` parameter) is only a fallback for the key.
 - Both `data-testid` and `data-test-id` selectors are listed, plus `#key-val`. Add new DOM variants to `CONTAINER_SELECTORS` and `ISSUE_LINK_SELECTORS`.
 
 ## Versioning and release
 
 - The version is kept in `manifest.json`, `package.json` and `package-lock.json`, and all must match. `npm run bump-version` updates them. It is interactive (`Read-Host`) and needs PowerShell 7, so in a non-interactive shell run `npm version X.Y.Z --no-git-tag-version` and edit `manifest.json` directly.
-- Tags are `vX.Y.Z`. Creating a GitHub release runs `.github/workflows/release.yml`, which builds and attaches `md-jira-number-<tag>.zip` to it. Pushing a tag alone does not.
+- Tags are `vX.Y.Z`. Publishing a GitHub release runs `.github/workflows/release.yml`, which builds and attaches `md-jira-number-<tag>.zip` to it. Pushing a tag alone does not.
 - PNG and `.blend` files are stored in Git LFS.

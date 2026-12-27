@@ -42,7 +42,7 @@ A simple Chromium extension to copy Jira ticket numbers as embedded markdown lin
    cd md-jira-number
    ```
 
-2. Install dependencies:
+2. Install dependencies (requires Node.js 22.18 or later):
    ```bash
    npm install
    ```
@@ -85,8 +85,8 @@ Run `npm run bump-version` (requires PowerShell 7) to update the version in `man
 ## Troubleshooting
 
 ### Button doesn't appear
-- Make sure you're on a Jira ticket page (URL contains `/browse/`)
-- Try refreshing the page
+- Make sure a Jira ticket is open, either on its own page or in a card on a board
+- Refresh the page. This is needed for Jira tabs that were already open when the extension was installed or updated
 - Check if the extension is enabled in `chrome://extensions/`
 
 ### Keyboard shortcut doesn't work
