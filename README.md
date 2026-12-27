@@ -77,7 +77,7 @@ Run `npm run bump-version` (requires PowerShell 7) to update the version in `man
 1. Hold `Shift` and click the 📋 button
 2. Paste in Teams or any other app that supports rich text. The result is a clickable link: [TICKET-123: Ticket name](https://your-company.atlassian.net/browse/TICKET-123)
 
-Ticket names longer than 80 characters are shortened and end with `…`. Apps that only accept plain text get `TICKET-123: Ticket name - <url>`.
+Ticket names longer than 120 characters are shortened and end with `…`. Apps that only accept plain text get `TICKET-123: Ticket name - <url>`.
 
 ### Using the Keyboard Shortcut
 

@@ -35,7 +35,7 @@ const SUMMARY_SELECTORS = [
 ];
 
 // Longest ticket name kept in the HTML link, in characters, ellipsis included.
-const MAX_NAME_LENGTH = 80;
+const MAX_NAME_LENGTH = 120;
 
 function getContainers(): Element[] {
   return Array.from(document.querySelectorAll(CONTAINER_SELECTORS.join(',')));
