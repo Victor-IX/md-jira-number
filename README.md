@@ -60,7 +60,7 @@ A simple Chromium extension to copy Jira ticket numbers as embedded markdown lin
 
 ### Bump Version
 
-run `.\scripts\bump-version.ps1` to automatically update the version in both `manifest.json` and `package.json`.
+Run `npm run bump-version` (requires PowerShell 7) to update the version in `manifest.json`, `package.json` and `package-lock.json`.
 
 ## Usage
 

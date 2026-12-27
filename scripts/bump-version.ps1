@@ -1,12 +1,10 @@
 # Version Bump Script
-# Updates version in both manifest.json and package.json
+# Updates version in manifest.json, package.json and package-lock.json
 
 $manifestPath = Join-Path $PSScriptRoot ".." "manifest.json"
-$packagePath = Join-Path $PSScriptRoot ".." "package.json"
 
 # Read current versions
 $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
-$package = Get-Content $packagePath -Raw | ConvertFrom-Json
 
 Write-Host "`n🔢 Version Bump Script`n" -ForegroundColor Cyan
 Write-Host "Current version: $($manifest.version)`n" -ForegroundColor Yellow
@@ -53,15 +51,18 @@ Set-Content -Path $manifestPath -Value $manifestJson -NoNewline
 Add-Content -Path $manifestPath -Value "`n"
 Write-Host "✅ Updated manifest.json to version $newVersion" -ForegroundColor Green
 
-# Update package.json
-$package.version = $newVersion
-$packageJson = $package | ConvertTo-Json -Depth 10
-Set-Content -Path $packagePath -Value $packageJson -NoNewline
-Add-Content -Path $packagePath -Value "`n"
-Write-Host "✅ Updated package.json to version $newVersion" -ForegroundColor Green
+# Update package.json and package-lock.json
+Push-Location (Join-Path $PSScriptRoot "..")
+npm version $newVersion --no-git-tag-version --allow-same-version | Out-Null
+Pop-Location
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "`n❌ npm failed to update package.json and package-lock.json" -ForegroundColor Red
+    exit 1
+}
+Write-Host "✅ Updated package.json and package-lock.json to version $newVersion" -ForegroundColor Green
 
 Write-Host "`n📝 Next steps:" -ForegroundColor Cyan
-Write-Host "   git add manifest.json package.json"
+Write-Host "   git add manifest.json package.json package-lock.json"
 Write-Host "   git commit -m `"Bump version to $newVersion`""
 Write-Host "   git push origin main"
 Write-Host "   git tag v$newVersion"
