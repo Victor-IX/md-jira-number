@@ -4,15 +4,10 @@ chrome.commands.onCommand.addListener((command) => {
   if (command === 'copy-markdown-link') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(
-          tabs[0].id,
-          { action: 'copyMarkdownLink' },
-          (response) => {
-            if (chrome.runtime.lastError) {
-              console.error('Error sending message:', chrome.runtime.lastError);
-            }
-          }
-        );
+        chrome.tabs
+          .sendMessage(tabs[0].id, { action: 'copyMarkdownLink' })
+          // Rejects on every tab without the content script, so on any non-Jira page.
+          .catch(() => {});
       }
     });
   }
